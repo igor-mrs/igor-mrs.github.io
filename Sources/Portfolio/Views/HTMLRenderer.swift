@@ -20,6 +20,20 @@ struct HTMLRenderer: Sendable {
         }
     }
 
+    private static func heroLinesHTML(from name: String) -> String {
+        let words = name.split(separator: " ").map(String.init)
+        if words.count <= 2 {
+            return "<span class=\"title-clip\"><span class=\"title-inner\">\(esc(name))</span></span>"
+        }
+        let mid = words.count - 1
+        let top = words.prefix(mid).joined(separator: " ")
+        let bottom = words.suffix(from: mid).joined(separator: " ")
+        return """
+        <span class="title-clip"><span class="title-inner">\(esc(top))</span></span>
+        <span class="title-clip"><span class="title-inner">\(esc(bottom))</span></span>
+        """
+    }
+
     static func render(
         page: PageKind,
         lang: Language,
@@ -30,7 +44,7 @@ struct HTMLRenderer: Sendable {
         let pageTitle = titleFor(page: page, lang: lang, profile: profile)
         let metaDesc = esc(profile.hero.lead.value(for: lang))
 
-        let navHTML = renderHeader(page: page, lang: lang, profile: profile)
+        let navHTML = renderHeader(page: page, lang: lang, profile: profile, projectCount: projects.count)
         let bodyHTML: String
         switch page {
         case .home:
@@ -44,7 +58,7 @@ struct HTMLRenderer: Sendable {
 
         return """
         <!doctype html>
-        <html lang="\(htmlLang)" class="dark">
+        <html lang="\(htmlLang)">
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -53,22 +67,32 @@ struct HTMLRenderer: Sendable {
           <script>
             (function () {
               var saved = localStorage.getItem('portfolio-theme');
-              if (saved === 'light') document.documentElement.classList.remove('dark');
-              else document.documentElement.classList.add('dark');
+              if (saved === 'dark') document.documentElement.classList.add('dark');
+              else document.documentElement.classList.remove('dark');
             })();
           </script>
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-          <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
           <link rel="stylesheet" href="/styles/main.css" />
         </head>
         <body>
           <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+          <div class="proof-frame-crops" aria-hidden="true">
+            <span class="crop-mark is-tl"></span>
+            <span class="crop-mark is-tc"></span>
+            <span class="crop-mark is-tr"></span>
+            <span class="crop-mark is-ml"></span>
+            <span class="crop-mark is-mr"></span>
+            <span class="crop-mark is-bl"></span>
+            <span class="crop-mark is-bc"></span>
+            <span class="crop-mark is-br"></span>
+          </div>
           \(navHTML)
           <main id="main-content" class="site-main">
             \(bodyHTML)
           </main>
           \(footerHTML)
+          <script src="/scripts/vendor/gsap.min.js" defer></script>
+          <script src="/scripts/vendor/ScrollTrigger.min.js" defer></script>
+          <script src="/scripts/vendor/Flip.min.js" defer></script>
           <script src="/scripts/main.js" defer></script>
         </body>
         </html>
@@ -86,7 +110,7 @@ struct HTMLRenderer: Sendable {
         }
     }
 
-    private static func renderHeader(page: PageKind, lang: Language, profile: Profile) -> String {
+    private static func renderHeader(page: PageKind, lang: Language, profile: Profile, projectCount: Int) -> String {
         let homeHref = routePath(page: .home, lang: lang)
         let projectsHref = routePath(page: .projects, lang: lang)
         let aboutHref = routePath(page: .about, lang: lang)
@@ -96,28 +120,33 @@ struct HTMLRenderer: Sendable {
         let langSwitchLabel = lang == .pt ? "EN" : "PT"
 
         let homeLabel = lang == .pt ? "Início" : "Home"
-        let projectsLabel = lang == .pt ? "Projetos" : "Projects"
+        let projectsLabel = lang == .pt ? "Projetos (\(projectCount))" : "Projects (\(projectCount))"
         let aboutLabel = lang == .pt ? "Sobre" : "About"
+        let navAria = lang == .pt ? "Navegação principal" : "Primary navigation"
+        let langAria = lang == .pt ? "Mudar idioma para inglês" : "Switch language to Portuguese"
+        let themeAria = lang == .pt ? "Alternar tema claro e escuro" : "Toggle light and dark theme"
+        let darkLabel = lang == .pt ? "Escuro" : "Dark"
+        let lightLabel = lang == .pt ? "Claro" : "Light"
 
         return """
         <header class="site-header">
           <div class="container header-inner">
             <a class="brand" href="\(homeHref)">
-              <span class="brand-mark" aria-hidden="true"></span>
+              <span class="brand-dot" aria-hidden="true"></span>
               <span class="brand-name">\(esc(profile.name))</span>
-              <span class="brand-handle">@\(esc(profile.handle))</span>
+              <span class="brand-handle mono-meta">@\(esc(profile.handle))</span>
             </a>
 
-            <nav class="site-nav" aria-label="Principal">
+            <nav class="site-nav" aria-label="\(navAria)">
               <a class="nav-link \(page == .home ? "is-active" : "")" href="\(homeHref)">\(homeLabel)</a>
               <a class="nav-link \(page == .projects ? "is-active" : "")" href="\(projectsHref)">\(projectsLabel)</a>
               <a class="nav-link \(page == .about ? "is-active" : "")" href="\(aboutHref)">\(aboutLabel)</a>
             </nav>
 
             <div class="header-controls">
-              <a class="control-btn" href="\(langSwitchHref)" aria-label="Switch language">\(langSwitchLabel)</a>
-              <button type="button" class="control-btn" id="theme-toggle" aria-label="Alternar tema">
-                <span data-theme-label>Light</span>
+              <a class="control-btn" href="\(langSwitchHref)" aria-label="\(langAria)">\(langSwitchLabel)</a>
+              <button type="button" class="control-btn" id="theme-toggle" aria-label="\(themeAria)">
+                <span data-theme-label data-label-dark="\(darkLabel)" data-label-light="\(lightLabel)">\(darkLabel)</span>
               </button>
             </div>
           </div>
@@ -132,23 +161,23 @@ struct HTMLRenderer: Sendable {
         let wipProjects = projects.filter { $0.status == .wip }
         let archiveProjects = projects.filter { $0.status != .wip }
 
-        let seeProjectsText = lang == .pt ? "Ver todos os projetos" : "View all projects"
-        let aboutMeText = lang == .pt ? "Sobre mim & trajetória" : "About me & journey"
+        let seeProjectsText = lang == .pt ? "Explorar projetos (\(projects.count))" : "Explore projects (\(projects.count))"
+        let aboutMeText = lang == .pt ? "Trajetória & Stack" : "Journey & Stack"
+        let nowHeading = lang == .pt ? "Atuação Atual" : "Current Focus"
         let buildingTitle = lang == .pt ? "Construindo agora" : "Building now"
         let buildingSub = lang == .pt
-            ? "O que estou desenvolvendo e estudando ativamente no momento."
-            : "What I am actively building and studying right now."
+            ? "Sistemas e jogos em desenvolvimento ativo no laboratório e estágio."
+            : "Systems and games under active development across lab and academy."
         let allTitle = lang == .pt ? "Publicados & Concluídos" : "Shipped & Finished"
         let allSub = lang == .pt
-            ? "Apps, sistemas web, oficinas e jogos já lançados ou concluídos."
-            : "Apps, web tools, teaching workshops, and completed games."
-        let openAllText = lang == .pt ? "Abrir página completa de projetos" : "Open full projects page"
-        let focusPrefix = lang == .pt ? "Agora:" : "Focus:"
+            ? "Aplicativos publicados, pesquisa tecnológica, web e jogos concluídos."
+            : "Shipped apps, applied research, web tools, and completed games."
+        let openAllText = lang == .pt ? "Ver todos em detalhes" : "View full sheets"
+        let focusPrefix = lang == .pt ? "Foco atual:" : "Active focus:"
 
-        let nowItemsHTML = profile.nowStrip.enumerated().map { index, item in
-            let delay = index * 60
+        let nowItemsHTML = profile.nowStrip.map { item in
             return """
-            <div class="now-cell" data-reveal="up" data-delay="\(delay)">
+            <div class="now-cell" data-gsap-now>
               <div class="now-place">\(esc(item.place))</div>
               <div class="now-role">\(esc(item.role.value(for: lang)))</div>
               <p class="now-summary">\(esc(item.summary.value(for: lang)))</p>
@@ -156,11 +185,10 @@ struct HTMLRenderer: Sendable {
             """
         }.joined(separator: "\n")
 
-        let wipCardsHTML = wipProjects.enumerated().map { index, project in
-            let delay = index * 70
+        let wipCardsHTML = wipProjects.map { project in
             let stackPreview = project.stack.prefix(4).map { esc($0.value(for: lang)) }.joined(separator: " · ")
             let iconHTML = project.iconUrl.map { url in
-                "<img class=\"wip-icon\" src=\"\(esc(url))\" alt=\"\" width=\"32\" height=\"32\" loading=\"lazy\" />"
+                "<img class=\"wip-icon\" src=\"\(esc(url))\" alt=\"\" width=\"44\" height=\"44\" loading=\"lazy\" />"
             } ?? ""
             let focusBlock = project.currentFocus.map { focus in
                 """
@@ -169,14 +197,15 @@ struct HTMLRenderer: Sendable {
             } ?? ""
 
             return """
-            <a class="wip-card" href="\(projectsHref)#\(esc(project.id))" data-reveal="up" data-delay="\(delay)">
+            <a class="wip-card" href="\(projectsHref)#\(esc(project.id))" data-gsap-wip>
               <div class="wip-top">
-                <span class="status-pill"><span class="status-dot is-wip"></span>\(esc(project.statusLabel.value(for: lang)))</span>
+                <span class="plate-stamp is-wip-stamp">\(esc(project.statusLabel.value(for: lang)))</span>
                 <span class="mono-meta">\(esc(project.platform))</span>
               </div>
               <div class="wip-title-row">
                 \(iconHTML)
-                <h3 class="wip-title">\(esc(project.title)) <span class="arrow-shift">→</span></h3>
+                <h3 class="wip-title">\(esc(project.title))</h3>
+                <span class="arrow-shift" aria-hidden="true">→</span>
               </div>
               <p class="wip-tagline">\(esc(project.tagline.value(for: lang)))</p>
               \(focusBlock)
@@ -185,15 +214,14 @@ struct HTMLRenderer: Sendable {
             """
         }.joined(separator: "\n")
 
-        let archiveRowsHTML = archiveProjects.enumerated().map { index, project in
-            let delay = index * 45
-            let stackText = project.stack.prefix(3).map { esc($0.value(for: lang)) }.joined(separator: ", ")
+        let archiveRowsHTML = archiveProjects.map { project in
+            let stackText = project.stack.prefix(3).map { esc($0.value(for: lang)) }.joined(separator: " · ")
             let iconHTML = project.iconUrl.map { url in
                 "<img class=\"row-icon\" src=\"\(esc(url))\" alt=\"\" width=\"24\" height=\"24\" loading=\"lazy\" />"
             } ?? ""
 
             return """
-            <a class="project-row" href="\(projectsHref)#\(esc(project.id))" data-reveal="up" data-delay="\(delay)">
+            <a class="project-row" href="\(projectsHref)#\(esc(project.id))" data-gsap-row>
               <div class="row-year mono-meta">\(esc(project.year))</div>
               <div class="row-main">
                 <div class="row-title-wrap">
@@ -212,33 +240,47 @@ struct HTMLRenderer: Sendable {
         }.joined(separator: "\n")
 
         return """
-        <section class="hero-section">
+        <section class="hero-specimen">
           <div class="container">
-            <div class="hero-grid">
-              <div class="hero-copy">
-                <h1 class="hero-title" data-reveal="up" data-delay="0">\(esc(profile.hero.greeting.value(for: lang)))</h1>
-                <p class="hero-role" data-reveal="up" data-delay="30">\(esc(profile.hero.eyebrow.value(for: lang)))</p>
-                <p class="hero-lead" data-reveal="up" data-delay="60">\(esc(profile.hero.lead.value(for: lang)))</p>
-                <p class="hero-secondary" data-reveal="up" data-delay="90">\(esc(profile.hero.secondary.value(for: lang)))</p>
-                <div class="hero-actions" data-reveal="up" data-delay="120">
-                  <a class="btn-primary" href="\(projectsHref)">\(seeProjectsText) <span class="arrow-shift">→</span></a>
+            <div class="hero-split">
+              <div class="hero-identity">
+                <h1 class="hero-title" data-gsap-title>\(heroLinesHTML(from: profile.fullName))</h1>
+                <div class="hero-actions" data-gsap-hero>
+                  <a class="btn-primary" href="\(projectsHref)">\(seeProjectsText) <span class="arrow-shift" aria-hidden="true">→</span></a>
                   <a class="btn-secondary" href="\(aboutHref)">\(aboutMeText)</a>
                 </div>
               </div>
 
-              <div class="hero-photo-wrap" data-reveal="up" data-delay="60">
-                <img class="hero-photo" src="\(esc(profile.avatarUrl))" alt="\(esc(profile.fullName))" width="220" height="220" loading="eager" />
-                <div class="hero-photo-caption mono-meta">
-                  <span>\(esc(profile.fullName))</span>
-                  <span>\(esc(profile.location))</span>
+              <div class="hero-ledger" data-gsap-hero>
+                <div class="hero-ledger-top">
+                  <p class="hero-role">\(esc(profile.hero.eyebrow.value(for: lang)))</p>
+                </div>
+                <div class="hero-ledger-bottom">
+                  <div class="hero-bio-col">
+                    <p class="hero-lead">\(esc(profile.hero.lead.value(for: lang)))</p>
+                    <p class="hero-secondary">\(esc(profile.hero.secondary.value(for: lang)))</p>
+                  </div>
+                  <figure class="hero-portrait-frame">
+                    <img class="hero-photo" src="\(esc(profile.avatarUrl))" alt="\(esc(profile.fullName))" width="84" height="84" loading="eager" />
+                  </figure>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <section class="now-strip-section" aria-label="Atuação atual">
+        <section class="section-block" aria-label="\(nowHeading)">
           <div class="container">
+            <div class="specimen-rule is-section-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
+            <div class="section-head" data-gsap-section>
+              <div>
+                <h2 class="section-title">\(nowHeading)</h2>
+              </div>
+            </div>
             <div class="now-grid">
               \(nowItemsHTML)
             </div>
@@ -247,7 +289,12 @@ struct HTMLRenderer: Sendable {
 
         <section class="section-block">
           <div class="container">
-            <div class="section-head" data-reveal="up">
+            <div class="specimen-rule is-section-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
+            <div class="section-head" data-gsap-section>
               <div>
                 <h2 class="section-title">\(buildingTitle)</h2>
                 <p class="section-subtitle">\(buildingSub)</p>
@@ -260,13 +307,18 @@ struct HTMLRenderer: Sendable {
         </section>
 
         <section class="section-block">
-          <div class="container section-divider">
-            <div class="section-head" data-reveal="up">
+          <div class="container">
+            <div class="specimen-rule is-section-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
+            <div class="section-head" data-gsap-section>
               <div>
                 <h2 class="section-title">\(allTitle)</h2>
                 <p class="section-subtitle">\(allSub)</p>
               </div>
-              <a class="section-link" href="\(projectsHref)">\(openAllText) <span class="arrow-shift">→</span></a>
+              <a class="section-link" href="\(projectsHref)">\(openAllText) <span class="arrow-shift" aria-hidden="true">→</span></a>
             </div>
 
             <div class="project-table">
@@ -278,10 +330,10 @@ struct HTMLRenderer: Sendable {
     }
 
     private static func renderProjects(lang: Language, projects: [Project]) -> String {
-        let title = lang == .pt ? "Projetos" : "Projects"
+        let title = lang == .pt ? "PROJETOS" : "PROJECTS"
         let intro = lang == .pt
-            ? "Tudo o que venho construindo, estudando ou já coloquei no ar — sem separar por caixinhas. Os dados vêm direto de Data/projects.json."
-            : "Everything I have been building, studying, or already shipped — kept together in one place. Backed directly by Data/projects.json."
+            ? "Tudo o que venho construindo, estudando ou já coloquei no ar."
+            : "Everything I have been building, studying, or already shipped."
 
         let filterAll = lang == .pt ? "Todos" : "All"
         let filterWip = lang == .pt ? "Construindo agora" : "In progress"
@@ -295,13 +347,13 @@ struct HTMLRenderer: Sendable {
         let currentFocusHeading = lang == .pt ? "Em andamento" : "Current focus"
         let stackHeading = "Stack"
         let platformHeading = lang == .pt ? "Onde roda" : "Platform"
+        let filterAria = lang == .pt ? "Filtrar projetos" : "Filter projects"
 
-        let entriesHTML = projects.enumerated().map { index, project in
-            let delay = (index % 3) * 50
-            let dotClass = project.status == .wip ? "is-wip" : "is-live"
+        let entriesHTML = projects.map { project in
+            let stampClass = project.status == .wip ? "plate-stamp is-wip-stamp" : "plate-stamp"
 
             let iconHTML = project.iconUrl.map { url in
-                "<img class=\"entry-icon\" src=\"\(esc(url))\" alt=\"\" width=\"36\" height=\"36\" loading=\"lazy\" />"
+                "<img class=\"entry-icon\" src=\"\(esc(url))\" alt=\"\" width=\"38\" height=\"38\" loading=\"lazy\" />"
             } ?? ""
 
             let paragraphsHTML = project.description.value(for: lang).map { p in
@@ -324,17 +376,17 @@ struct HTMLRenderer: Sendable {
             let linksHTML = project.links.map { link in
                 """
                 <a class="entry-link" href="\(esc(link.url))" target="_blank" rel="noopener noreferrer">
-                  \(esc(link.label.value(for: lang))) <span class="arrow-shift">↗</span>
+                  \(esc(link.label.value(for: lang))) <span class="arrow-shift" aria-hidden="true">↗</span>
                 </a>
                 """
             }.joined(separator: "\n")
 
             return """
-            <article class="project-entry" id="\(esc(project.id))" data-status="\(project.status.rawValue)" data-reveal="up" data-delay="\(delay)">
+            <article class="project-entry" id="\(esc(project.id))" data-status="\(project.status.rawValue)" data-gsap-entry>
               <div class="entry-aside">
                 <div class="entry-meta-line">
                   <span class="mono-meta">\(esc(project.year))</span>
-                  <span class="status-pill"><span class="status-dot \(dotClass)"></span>\(esc(project.statusLabel.value(for: lang)))</span>
+                  <span class="\(stampClass)">\(esc(project.statusLabel.value(for: lang)))</span>
                 </div>
 
                 <div class="entry-title-row">
@@ -372,14 +424,22 @@ struct HTMLRenderer: Sendable {
         return """
         <section class="page-head">
           <div class="container">
-            <h1 class="page-heading" data-reveal="up">\(title)</h1>
-            <p class="page-intro" data-reveal="up" data-delay="60">\(intro)</p>
-
-            <div class="filter-bar" role="tablist" aria-label="Filtrar projetos" data-reveal="up" data-delay="110">
-              <button type="button" class="filter-btn is-active" data-filter="all">\(filterAll) <span>\(projects.count)</span></button>
-              <button type="button" class="filter-btn" data-filter="wip">\(filterWip) <span>\(projects.filter { $0.status == .wip }.count)</span></button>
-              <button type="button" class="filter-btn" data-filter="live">\(filterLive) <span>\(projects.filter { $0.status == .live }.count)</span></button>
-              \(protoButtonHTML)
+            <div class="page-head-split" data-gsap-hero>
+              <h1 class="page-heading" data-gsap-title><span class="title-clip"><span class="title-inner">\(title)</span></span></h1>
+              <div class="page-head-meta">
+                <p class="page-intro">\(intro)</p>
+                <div class="filter-bar" role="tablist" aria-label="\(filterAria)">
+                  <button type="button" class="filter-btn is-active" data-filter="all">\(filterAll) <span>\(projects.count)</span></button>
+                  <button type="button" class="filter-btn" data-filter="wip">\(filterWip) <span>\(projects.filter { $0.status == .wip }.count)</span></button>
+                  <button type="button" class="filter-btn" data-filter="live">\(filterLive) <span>\(projects.filter { $0.status == .live }.count)</span></button>
+                  \(protoButtonHTML)
+                </div>
+              </div>
+            </div>
+            <div class="specimen-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
             </div>
           </div>
         </section>
@@ -395,7 +455,7 @@ struct HTMLRenderer: Sendable {
     }
 
     private static func renderAbout(lang: Language, profile: Profile) -> String {
-        let title = lang == .pt ? "Sobre" : "About"
+        let title = lang == .pt ? "SOBRE" : "ABOUT"
         let readmeTitle = lang == .pt ? "// sobre mim" : "// about me"
         let expTitle = lang == .pt ? "Experiência & Projetos" : "Work & Projects"
         let expSub = lang == .pt
@@ -416,11 +476,12 @@ struct HTMLRenderer: Sendable {
             "<p>\(esc(p))</p>"
         }.joined(separator: "\n")
 
-        let expHTML = profile.experience.enumerated().map { index, item in
-            let delay = index * 50
+        let expHTML = profile.experience.map { item in
             return """
-            <div class="exp-item" data-reveal="up" data-delay="\(delay)">
-              <div class="exp-period mono-meta">\(esc(item.period.value(for: lang)))</div>
+            <div class="exp-item" data-gsap-row>
+              <div class="exp-period mono-meta">
+                <span>\(esc(item.period.value(for: lang)))</span>
+              </div>
               <div class="exp-body">
                 <h3 class="exp-role">\(esc(item.role.value(for: lang)))</h3>
                 <div class="exp-org">\(esc(item.organization))</div>
@@ -430,10 +491,9 @@ struct HTMLRenderer: Sendable {
             """
         }.joined(separator: "\n")
 
-        let eduHTML = profile.education.enumerated().map { index, item in
-            let delay = index * 60
+        let eduHTML = profile.education.map { item in
             return """
-            <article class="edu-card" data-reveal="up" data-delay="\(delay)">
+            <article class="edu-card" data-gsap-card>
               <div class="edu-period mono-meta">\(esc(item.period.value(for: lang)))</div>
               <h3 class="edu-role">\(esc(item.role.value(for: lang)))</h3>
               <div class="edu-org">\(esc(item.organization))</div>
@@ -442,14 +502,13 @@ struct HTMLRenderer: Sendable {
             """
         }.joined(separator: "\n")
 
-        let toolsHTML = profile.tools.enumerated().map { index, group in
-            let delay = index * 50
+        let toolsHTML = profile.tools.map { group in
             let itemsHTML = group.items.map { item in
                 "<li>\(esc(item.value(for: lang)))</li>"
             }.joined(separator: "\n")
 
             return """
-            <div class="tool-group" data-reveal="up" data-delay="\(delay)">
+            <div class="tool-group" data-gsap-card>
               <h3 class="tool-category">\(esc(group.category.value(for: lang)))</h3>
               <ul class="tool-items">
                 \(itemsHTML)
@@ -461,27 +520,40 @@ struct HTMLRenderer: Sendable {
         return """
         <section class="page-head">
           <div class="container">
-            <div class="about-top" data-reveal="up">
-              <img class="about-avatar" src="\(esc(profile.avatarUrl))" alt="\(esc(profile.fullName))" width="76" height="76" />
-              <div>
-                <h1 class="page-heading">\(title)</h1>
-                <p class="about-subline">\(esc(profile.fullName)) · \(esc(profile.location))</p>
+            <div class="about-hero-split" data-gsap-hero>
+              <div class="about-title-col">
+                <h1 class="page-heading" data-gsap-title><span class="title-clip"><span class="title-inner">\(title)</span></span></h1>
+                <div class="about-person">
+                  <img class="about-avatar" src="\(esc(profile.avatarUrl))" alt="\(esc(profile.fullName))" width="78" height="78" />
+                  <div>
+                    <div class="about-fullname">\(esc(profile.fullName))</div>
+                    <div class="about-loc mono-meta">\(esc(profile.location)) · @\(esc(profile.handle))</div>
+                  </div>
+                </div>
               </div>
+              <p class="page-intro mono-intro">\(esc(profile.about.intro.value(for: lang)))</p>
             </div>
-            <p class="page-intro mono-intro" data-reveal="up" data-delay="60">\(esc(profile.about.intro.value(for: lang)))</p>
+
+            <div class="specimen-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
           </div>
         </section>
 
         <section class="section-block">
-          <div class="container section-divider">
+          <div class="container">
             <div class="about-overview-grid">
-              <div class="readme-block" data-reveal="up">
-                <h2 class="readme-heading">\(readmeTitle)</h2>
+              <div class="readme-block" data-gsap-card>
+                <div class="readme-top">
+                  <h2 class="readme-heading">\(readmeTitle)</h2>
+                </div>
                 <ul class="readme-list">
                   \(readmeBulletsHTML)
                 </ul>
               </div>
-              <div class="about-story" data-reveal="up" data-delay="70">
+              <div class="about-story" data-gsap-card>
                 \(storyHTML)
               </div>
             </div>
@@ -489,8 +561,13 @@ struct HTMLRenderer: Sendable {
         </section>
 
         <section class="section-block">
-          <div class="container section-divider">
-            <div class="section-head" data-reveal="up">
+          <div class="container">
+            <div class="specimen-rule is-section-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
+            <div class="section-head" data-gsap-section>
               <div>
                 <h2 class="section-title">\(expTitle)</h2>
                 <p class="section-subtitle">\(expSub)</p>
@@ -503,8 +580,13 @@ struct HTMLRenderer: Sendable {
         </section>
 
         <section class="section-block">
-          <div class="container section-divider">
-            <div class="section-head" data-reveal="up">
+          <div class="container">
+            <div class="specimen-rule is-section-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
+            <div class="section-head" data-gsap-section>
               <div>
                 <h2 class="section-title">\(eduTitle)</h2>
                 <p class="section-subtitle">\(eduSub)</p>
@@ -517,8 +599,13 @@ struct HTMLRenderer: Sendable {
         </section>
 
         <section class="section-block">
-          <div class="container section-divider">
-            <div class="section-head" data-reveal="up">
+          <div class="container">
+            <div class="specimen-rule is-section-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
+            <div class="section-head" data-gsap-section>
               <div>
                 <h2 class="section-title">\(toolsTitle)</h2>
               </div>
@@ -530,22 +617,27 @@ struct HTMLRenderer: Sendable {
         </section>
 
         <section class="section-block">
-          <div class="container section-divider">
-            <div class="section-head" data-reveal="up">
+          <div class="container">
+            <div class="specimen-rule is-section-rule" data-gsap-rule aria-hidden="true">
+              <span class="rule-line"></span>
+              <span class="rule-cross">+</span>
+              <span class="rule-line"></span>
+            </div>
+            <div class="section-head" data-gsap-section>
               <div>
                 <h2 class="section-title">\(contactTitle)</h2>
               </div>
             </div>
-            <div class="contact-links" data-reveal="up" data-delay="60">
-              <a class="contact-card" href="\(esc(profile.githubUrl))" target="_blank" rel="noopener noreferrer">
+            <div class="contact-links">
+              <a class="contact-card" href="\(esc(profile.githubUrl))" target="_blank" rel="noopener noreferrer" data-gsap-card>
                 <span class="contact-label">GitHub</span>
-                <span class="contact-val">@\(esc(profile.handle)) <span class="arrow-shift">↗</span></span>
+                <span class="contact-val">@\(esc(profile.handle)) <span class="arrow-shift" aria-hidden="true">↗</span></span>
               </a>
-              <a class="contact-card" href="\(esc(profile.linkedinUrl))" target="_blank" rel="noopener noreferrer">
+              <a class="contact-card" href="\(esc(profile.linkedinUrl))" target="_blank" rel="noopener noreferrer" data-gsap-card>
                 <span class="contact-label">LinkedIn</span>
-                <span class="contact-val">igor-morais-do-amaral <span class="arrow-shift">↗</span></span>
+                <span class="contact-val">igor-morais-do-amaral <span class="arrow-shift" aria-hidden="true">↗</span></span>
               </a>
-              <a class="contact-card" href="mailto:\(esc(profile.email))">
+              <a class="contact-card" href="mailto:\(esc(profile.email))" data-gsap-card>
                 <span class="contact-label">E-mail</span>
                 <span class="contact-val">\(esc(profile.email))</span>
               </a>
@@ -557,8 +649,8 @@ struct HTMLRenderer: Sendable {
 
     private static func renderFooter(lang: Language, profile: Profile) -> String {
         let builtWith = lang == .pt
-            ? "Feito em Swift + Vapor · \(profile.location)"
-            : "Built with Swift + Vapor · \(profile.location)"
+            ? "Igor Amaral · \(profile.location)"
+            : "Igor Amaral · \(profile.location)"
 
         return """
         <footer class="site-footer">
