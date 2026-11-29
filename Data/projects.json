@@ -178,11 +178,11 @@
   {
     "description" : {
       "en" : [
-        "Built as a Swift Playgrounds app at the Apple Developer Academy (Class of 2026\/2027), PlayMood turns online gaming sessions into analyzable data and personal insights. Players log matches in seconds — capturing game, outcome, mood, triggers, and teammates without breaking flow.",
+        "Developed based on a Swift Playgrounds app at the Apple Developer Academy (Class of 2026\/2027), PlayMood turns online gaming sessions into analyzable data and personal insights. Players log matches in seconds — capturing game, outcome, mood, triggers, and teammates without breaking flow.",
         "Using on-device Foundation Models (100% private, with no external servers), the app surfaces subtle relationships between mood, stress triggers, consistency, and performance, paired with 'My Year in Pixels'-inspired visualizations and validated through structured user testing."
       ],
       "pt" : [
-        "Desenvolvido como um app em Swift Playgrounds na Apple Developer Academy (Turma 2026\/2027), o PlayMood transforma sessões em jogos online em dados analisáveis e insights pessoais. Ele permite registrar partidas em poucos segundos com jogo, resultado, humor, motivos e com quem você jogou — sem interromper o fluxo.",
+        "Desenvolvido com base em um app em Swift Playgrounds na Apple Developer Academy (Turma 2026\/2027), o PlayMood transforma sessões em jogos online em dados analisáveis e insights pessoais. Ele permite registrar partidas em poucos segundos com jogo, resultado, humor, motivos e com quem você jogou — sem interromper o fluxo.",
         "Utilizando Foundation Models diretamente no dispositivo (de forma 100% privada, sem envio para servidores externos), o app identifica relações sutis entre humor, gatilhos de estresse, consistência e desempenho, complementado por visualizações inspiradas em 'My Year in Pixels' e validado com ambientes de testes reais com usuários."
       ]
     },
