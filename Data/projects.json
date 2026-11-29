@@ -260,23 +260,16 @@
     "description" : {
       "en" : [
         "Open-source web platform I built so UERJ Engineering students can browse subjects, read professor reviews, and navigate interactive prerequisite flowcharts by major and emphasis.",
-        "Covers seven engineering programs with Supabase auth and relational database, deployed live on Vercel."
+        "Covers seven engineering programs with Supabase auth and relational database, and previously ran on Vercel (currently offline)."
       ],
       "pt" : [
         "Plataforma open-source que fiz pra galera das engenharias da UERJ conseguir pesquisar disciplinas, conferir avaliações de professores e navegar pelo fluxograma de pré-requisitos filtrado por ênfase.",
-        "Cobre sete cursos de engenharia da universidade, tem autenticação e banco relacional no Supabase e roda em produção na Vercel."
+        "Cobre sete cursos de engenharia da universidade, conta com autenticação e banco relacional no Supabase e já esteve publicada na Vercel (atualmente offline)."
       ]
     },
     "featured" : true,
     "id" : "uerj-avalia",
     "links" : [
-      {
-        "label" : {
-          "en" : "Live site",
-          "pt" : "Acessar site"
-        },
-        "url" : "https:\/\/avalia-eng-uerj.vercel.app\/"
-      },
       {
         "label" : {
           "en" : "GitHub",
@@ -295,8 +288,8 @@
     ],
     "status" : "live",
     "statusLabel" : {
-      "en" : "Live",
-      "pt" : "No ar"
+      "en" : "Completed · Offline",
+      "pt" : "Concluído · Offline"
     },
     "tagline" : {
       "en" : "Professor reviews and interactive curriculum flowchart for UERJ Engineering.",
